@@ -1,16 +1,39 @@
 use std::io;
 
-fn num_to_upper_chinese(mut num: u32) -> String {
-    if num == 0 {
-        return "零".to_string();
+const DIGIT_TABLE: [&str; 10] = ["零", "壹", "贰", "叁", "肆", "伍", "陆", "柒", "捌", "玖"];
+const UNIT_TABLE: [&str; 8] = ["", "拾", "佰", "仟", "万", "拾", "佰", "仟"];
+// const 用来定义编译期的的常量，在我们编译cargo build 的时候就已经算出来了。写进exe文档里面，在程序运行的时候不会再计算了
+/*基础的用法：const常量名：类型 = 值
+  必须去写完整的类型，不能省略
+  绝对不可修改，没有mut
+  值必须编译器确定
+  命名规定：必须全部大写 用下划线区分单词
+
+  相较于let， let是局部变量：在运行时才创建、 如果写在函数内部，每次调用函数，都会重新完整的在创建一份数组，会占用消耗栈内存、 可以加mut在运行时修改内容
+  这个值的数组类型是这样的[&str; 10] 表示数组里面的每一个元素类型是字符串切片，一共有10个元素 */
+
+const MAX_DIGIT_COUNT: usize = UNIT_TABLE.len();
+/*usize 是特殊的无符号整数类型： 他的大小跟随操作系统CPU架构
+  专门两件事：数组下标，长度对应len() 他负责获取数组vec长度，返回时永远是usize 长度下标用usize，下标长度是几就返回几 */
+const MAX_ALLOW: u32 = 10_u32.pow(MAX_DIGIT_COUNT as u32) -1;
+/*把alloow的类型变为u32 等号右边  10_u32 说明10是无符号的32位整数类型 .pow 求幂 也就是 10的max_digit_count 幂 
+  as 是类型强制转换 ，把usize变成u32， 最后整体结果-1 返还给 allow */
+
+// 返回 Result<String, &'static str>
+fn num_to_upper_chinese(mut num: u32) -> Result<String, &'static str> {
+                                        /*result 返回值类型 如果ok就携带string 如果失败就携带 &'static str
+                                          string 他是可变化，可增长的字符串，存放在堆内存 对比 &str string有着这份字符串的修改权，内容大变大变小，同时是一个结构体（也就是把好多的内容数据，整合打包，合成一个新的的自定义数据）
+                                                 因为我们最后输出的结果需要不断的添加文字，他是一个变量
+                                          &str  他只能借用 不能修改，不能追加*/
+    if num > MAX_ALLOW {
+        return Err("数字超出支持范围");
     }
 
-    let digit_table: [&str; 10] = ["零", "壹", "贰", "叁", "肆", "伍", "陆", "柒", "捌", "玖"];
-    //数组[元素类型，元素个数] T：数组里面的数据类型； N：编译时就固定的长度，不能在运行时改变，读取元素，从下标0开始
-    //长度n在编译的时候必须时常量数字，数组里的元素类型必须一样
-    let unit_table: [&str; 8] = ["", "拾", "佰", "仟", "万", "拾", "佰", "仟"];
+    if num == 0 {
+        return Ok("零".to_string());
+    }
 
-    let mut result = String::new();
+    let mut result: String = String::new();
     let mut digits: Vec<u32> = Vec::new();
 
     while num > 0 {
@@ -20,7 +43,6 @@ fn num_to_upper_chinese(mut num: u32) -> String {
 
     let mut last_is_zero = false;
 
-    // 高位向低位遍历
     for i in (0..digits.len()).rev() {
         let d = digits[i];
         let pos = i;
@@ -31,17 +53,35 @@ fn num_to_upper_chinese(mut num: u32) -> String {
                 last_is_zero = true;
             }
         } else {
-            result.push_str(digit_table[d as usize]);
-            result.push_str(unit_table[pos]);
+            result.push_str(DIGIT_TABLE[d as usize]);
+            result.push_str(UNIT_TABLE[pos]);
             last_is_zero = false;
         }
     }
-    result
+
+    Ok(result)
+}
+
+// 批量测试函数
+//批量函数测试，就是准备大量使用数据，用循环自动调用函数，把所有案例跑完，观察是否正确
+fn run_test() {
+    let test_data: [u32; 9] = [0, 10, 105, 1005, 12345, 2008, 50000, 12345678, 123456789];
+    println!("----------批量测试开始----------");
+    for n in &test_data {//这里还是有点区别的，我们for循环依据的迭代器产出的东西不一样，这行代码中的迭代器产出的值是引用值u32 那我们赋予的值也是引用的，所以&n,是某事匹配，要拆开这个引用把u32拷贝给n，或者下方n用解引用*n
+        match num_to_upper_chinese(*n) {
+            Ok(out) => println!("{:9} → {}", n, out),
+            Err(e) => println!("{:9} → [错误] {}", n, e),
+        }
+    }
+    println!("----------批量测试结束----------\n");
 }
 
 fn main() {
+    // 先执行批量测试
+    run_test();
+
     println!("====阿拉伯数字转中文大写转换器====");
-    println!("请输入一个数字；");
+    println!("提示:最大支持九位数,输入exit退出");
 
     loop {
         let mut input = String::new();
@@ -58,9 +98,16 @@ fn main() {
 
         match input.parse::<u32>() {
             Ok(number) => {
-                let upper = num_to_upper_chinese(number);
-                println!("阿拉伯数字：{}", number);
-                println!("中文大写：{}", upper);
+                // match解析Result
+                match num_to_upper_chinese(number) {
+                    Ok(upper_text) => {
+                        println!("阿拉伯数字：{}", number);
+                        println!("中文大写：{}", upper_text);
+                    }
+                    Err(err_msg) => {
+                        println!("转换失败：{}", err_msg);
+                    }
+                }
                 println!("------------------------");
                 println!("请继续输入数字(输入exit退出)：");
             }
