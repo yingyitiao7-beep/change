@@ -1,4 +1,17 @@
 use std::io;
+#[derive(Debug, PartialEq)]
+enum ChineseConverError {
+    OutOfRange
+    
+}
+
+impl std::fmt::Display for ChineseConverError{
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result{
+        match self {
+            ChineseConverError::OutOfRange => write!(f, "数字超出支持范围")
+        }
+    }
+}
 
 const DIGIT_TABLE: [&str; 10] = ["零", "壹", "贰", "叁", "肆", "伍", "陆", "柒", "捌", "玖"];
 const UNIT_TABLE: [&str; 8] = ["", "拾", "佰", "仟", "万", "拾", "佰", "仟"];
@@ -12,21 +25,26 @@ const UNIT_TABLE: [&str; 8] = ["", "拾", "佰", "仟", "万", "拾", "佰", "�
   相较于let， let是局部变量：在运行时才创建、 如果写在函数内部，每次调用函数，都会重新完整的在创建一份数组，会占用消耗栈内存、 可以加mut在运行时修改内容
   这个值的数组类型是这样的[&str; 10] 表示数组里面的每一个元素类型是字符串切片，一共有10个元素 */
 
-const MAX_DIGIT_COUNT: usize = UNIT_TABLE.len();
+//const MAX_DIGIT_COUNT: usize = UNIT_TABLE.len();
 /*usize 是特殊的无符号整数类型： 他的大小跟随操作系统CPU架构
   专门两件事：数组下标，长度对应len() 他负责获取数组vec长度，返回时永远是usize 长度下标用usize，下标长度是几就返回几 */
-const MAX_ALLOW: u32 = 10_u32.pow(MAX_DIGIT_COUNT as u32) -1;
+//const MAX_ALLOW: u32 = 10_u32.pow(MAX_DIGIT_COUNT as u32) -1;
 /*把alloow的类型变为u32 等号右边  10_u32 说明10是无符号的32位整数类型 .pow 求幂 也就是 10的max_digit_count 幂 
   as 是类型强制转换 ，把usize变成u32， 最后整体结果-1 返还给 allow */
 
 // 返回 Result<String, &'static str>
-fn num_to_upper_chinese(mut num: u32) -> Result<String, &'static str> {
+fn num_to_upper_chinese(mut num: u32) -> Result<String, ChineseConverError> {
                                         /*result 返回值类型 如果ok就携带string 如果失败就携带 &'static str
                                           string 他是可变化，可增长的字符串，存放在堆内存 对比 &str string有着这份字符串的修改权，内容大变大变小，同时是一个结构体（也就是把好多的内容数据，整合打包，合成一个新的的自定义数据）
                                                  因为我们最后输出的结果需要不断的添加文字，他是一个变量
                                           &str  他只能借用 不能修改，不能追加*/
-    if num > MAX_ALLOW {
-        return Err("数字超出支持范围");
+    //let unit_table: [&str; 4] = ["", "十", "百", "千"];
+    let max_digit_count: usize = UNIT_TABLE.len();
+    let max_allow = 10_u32.pow(max_digit_count as u32)-1;
+    // 这两行代码可以直接打在函数里
+
+    if num > max_allow {
+        return Err(ChineseConverError::OutOfRange);
     }
 
     if num == 0 {
@@ -105,7 +123,10 @@ fn main() {
                         println!("中文大写：{}", upper_text);
                     }
                     Err(err_msg) => {
-                        println!("转换失败：{}", err_msg);
+                        match err_msg{
+                            ChineseConverError::OutOfRange => println!("[数值越界]")
+                        }
+                        println!("转换失败:{}", err_msg);
                     }
                 }
                 println!("------------------------");
