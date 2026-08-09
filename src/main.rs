@@ -1,14 +1,35 @@
 use std::io;
+
 #[derive(Debug, PartialEq)]
+/*# + [] 是一套符号，#告诉编译器，接下来括号里的是一条属性指令 */
+/*啥是属性宏，就是给我的类型贴一张指令贴纸，告诉编译器：自动帮我生成一批代码 */
+/*这是个属性宏，给下面叫enum的做自动附加功能，debug允许我们用{:?}打印这个错误，调试看内部信息，PattialEq允许用 ==、!=对比两个错误是否相等 
+  derive = 自动派生，编译器帮助我们自动生成代码，不需要我们手写*/
+/*括号里面的是特征的名字 */ 
+/*derver 只会作用于紧跟着下方的那个类型一次 */
 enum ChineseConverError {
+/*enum 枚举；是rust里面的关键字，就是告诉编译器现在我要定义一个枚举类型
+ChineseConverError 我们自定义的错误类型名称，模仿系统ParseIntError */
     OutOfRange
+    /*OutOfRange 枚举变体，代表其中一种错误：数值越界，相当于清单里面的选项 */
     
 }
 
 impl std::fmt::Display for ChineseConverError{
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result{
+/*impl：给某个类型实现方法/特征(trait)、如果想要println!("{}",err)可以直接打印错误文字，必须实现Display，impl特征名 for 类型名 为这个类型实现一个特征
+  std::fmt::Dispaly：显示特征、 std标准库里的fmt模块里的display 我们必须找到一份说明书，std只是一个大楼，fmt是房间号我们要用的东西叫做display，而display就是让花括号可以打印出文字
+  for ChineseConverError 为我们自己写的这个错误枚举，实现Dispaly 的这套规则 */
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result{//这个result是fmt模块里专门格式化的resule
+    /*这是Display特征规定必须实现的固定函数，难书的名字固定叫 fm，参数返回值格式固定
+      &self 就是我们的错误对象，枚举实例本身，借用不获取所有权
+      f: &mut std::fmt::Formaatter<'_> 输出的写入目标 "f" 是一个书写器，write！宏把文字写道f里面之后rust再把f的内容输出到控制台/字符串 f就是一张草稿纸，这张纸就是来自fmt的formatter
+        '_  匿名生命周期，编译器自动推断生命周期
+      -> std::fmt::Result 返回格式化结果，成功或者格式化失败 */ 
         match self {
+            /*self 就是当前这个错误的实例，match self 判断现在是什么错误 */
             ChineseConverError::OutOfRange => write!(f, "数字超出支持范围")
+            /*双冒号访问枚举变体， 并匹配给 write!
+            write 是宏 把文字字符串写入到格式化器f里面，等到外面执行println!的时候 rust会调用这个fmt函数，取出这里的文字显示 */
         }
     }
 }
