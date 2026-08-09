@@ -65,7 +65,7 @@ fn num_to_upper_chinese(mut num: u32) -> Result<String, ChineseConverError> {
 fn run_test() {
     let test_data: [u32; 9] = [0, 10, 105, 1005, 12345, 2008, 50000, 12345678, 123456789];
     println!("----------批量测试开始----------");
-    for n in &test_data {//这里还是有点区别的，我们for循环依据的迭代器产出的东西不一样，这行代码中的迭代器产出的值是引用值u32 那我们赋予的值也是引用的，所以&n,是某事匹配，要拆开这个引用把u32拷贝给n，或者下方n用解引用*n
+    for n in &test_data {
         match num_to_upper_chinese(*n) {
             Ok(out) => println!("{:9} → {}", n, out),
             Err(e) => println!("{:9} → [错误] {}", n, e),
