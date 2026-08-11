@@ -1,12 +1,13 @@
 use std::io;
 
-#[derive(Debug, Clone)]
-enum Token {
-    Number(f64),
+#[derive(Debug, Clone)]/*Clone 完整的复制一份独立的数据，新数据与旧数据互不影响，括号里面的东西都来自基准库，也就是各种方法 */
+enum Token {/*Token 是令牌，算是拆分后的最小零件，告诉我们，在计算器里面只能有5种零件，一个令牌只能是5种里面的其中一种 */
+    Number(f64),/*数字令牌，它可以携带数据在括号里面存放发f64类型的数据 */
     Add,
     Sub,
     Mul,
     Div,
+}
 
 fn tokenize(s: &str) -> Result<Vec<Token>, String> {
     let mut tokens = Vec::new();
@@ -38,7 +39,7 @@ fn tokenize(s: &str) -> Result<Vec<Token>, String> {
             _ => return Err(format!("非法字符：{}", ch)),
         }
     }
-    
+
     if !num_buf.is_empty() {
         let num: f64 = num_buf
             .parse()
@@ -58,12 +59,14 @@ fn tokenize(s: &str) -> Result<Vec<Token>, String> {
     Ok(tokens)
 }
 
+
 fn evaluate(tokens: &[Token]) -> Result<f64, String> {
     let mut add_sub_stack = Vec::new();
     let mut temp_val = match tokens[0] {
         Token::Number(n) => n,
         _ => unreachable!(),
     };
+
 
     for chunk in tokens.windows(2).skip(1).step_by(2) {
         let op = &chunk[0];
